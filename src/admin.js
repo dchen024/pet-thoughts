@@ -96,8 +96,12 @@ export function adminLogin() {
   $('admin-signup').addEventListener('click', async () => {
     const [email, password] = creds();
     if (!email || password.length < 8) return (err.textContent = 'Email + a password of 8+ characters');
-    const { error } = await net.adminSignUp(email, password);
-    err.style.color = error ? '' : '#8f8';
-    err.textContent = error ? error.message : 'Account created. Now run: node scripts/make-admin.mjs, then Sign in.';
+    const { data, error } = await net.adminSignUp(email, password);
+    // Supabase answers sign-ups for an existing email with a fake success (no identities) to avoid leaking accounts
+    const exists = !error && data?.user && !data.user.identities?.length;
+    err.style.color = error || exists ? '' : '#8f8';
+    err.textContent = error ? error.message
+      : exists ? 'That email already has an account: use Sign in.'
+      : 'Account created. Now run: npm run make-admin, then Sign in.';
   });
 }
