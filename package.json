@@ -10,7 +10,8 @@
     "worker": "node worker/index.mjs",
     "bots": "node scripts/bot.mjs",
     "make-admin": "node scripts/make-admin.mjs",
-    "check": "node scripts/check-layouts.mjs"
+    "check": "node scripts/check-layouts.mjs",
+    "set-admin-password": "node scripts/set-admin-password.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
