@@ -13,6 +13,78 @@ function mulberry32(a) {
 const GRASS = 0x6cc04a;
 
 export const LAYOUTS = {
+  villa: {
+    name: 'Modern Villa',
+    theme: 'tropical', sky: 0x8fd0ff,
+    outside(add, rand) { // the beach starts right past the back fence; palms hug the property
+      add('sand', 0, 19, { w: 90, d: 13 });
+      add('ocean', 0, 55, { w: 140, d: 60 });
+      for (let i = 0; i < 8; i++) add('palm', (i % 2 ? 1 : -1) * (12.2 + rand() * 2.5), -8 + i * 2.6 + rand(), { s: 0.9 + rand() * 0.4, hue: rand() });
+      for (let i = 0; i < 7; i++) add('palm', -18 + i * 6 + rand() * 2, 14.5 + rand() * 5, { s: 0.9 + rand() * 0.5, hue: rand() });
+      for (let i = 0; i < 4; i++) add('palm', (i % 2 ? 1 : -1) * (15 + rand() * 3), -12 - rand() * 4, { s: 1 + rand() * 0.4, hue: rand() });
+      add('hedge', -10.8, 7, { w: 0.9, d: 10 }); add('hedge', 10.8, 7, { w: 0.9, d: 10 }); add('hedge', 0, -8.8, { w: 21, d: 0.9 });
+      for (const [x, z] of [[-10.8, 12.8], [10.8, 12.8], [-10.8, 2.4], [10.8, 2.4]]) add('lantern', x, z);
+      for (let i = 0; i < 8; i++) add('rock', (rand() - 0.5) * 40, 22 + rand() * 2.5, { s: 0.3 + rand() * 0.5 });
+      add('umbrella', -6, 18); add('umbrella', 7, 19.5);
+      add('lounger', -7, 19.2, { w: 0.7, d: 1.8, face: 's' }); add('lounger', -5, 19.2, { w: 0.7, d: 1.8, face: 's' });
+      add('river_boat', 18, 40);
+    },
+    half: 13, spawn: { x: 0.5, z: -5 }, ground: 0x5aa83c,
+    rooms: [
+      { name: 'open living space', x1: -10, x2: 4, z1: -8, z2: 2, floor: 0xe8e4dc },
+      { name: 'master bedroom', x1: 4, x2: 10, z1: -8, z2: -2, floor: 0xc9c2b8 },
+      { name: 'bathroom', x1: 4, x2: 10, z1: -2, z2: 2, floor: 0xf2f2f2, tiles: 0xdcdcdc },
+      { outdoor: true, name: 'patio', x1: -10, x2: 10, z1: 2, z2: 5, floor: 0xb08d63 },
+      { outdoor: true, name: 'pool garden', x1: -10, x2: 10, z1: 5, z2: 12, floor: GRASS },
+    ],
+    walls: [
+      [-10, -8, 10, -8], [-10, -8, -10, 2], [10, -8, 10, 2],
+      [-10, 2, -6, 2], [-2, 2, 10, 2],
+      [4, -8, 4, -5], [4, -3.2, 4, 2],
+      [4, -2, 6, -2], [7.8, -2, 10, -2],
+    ],
+    fence: [[-10, 12, 10, 12], [-10, 2, -10, 12], [10, 2, 10, 12]],
+    items(add, bed) {
+      add('counter', -6.2, -7.55, { w: 4.4, d: 0.7, solid: 'box' });
+      add('fridge', -9.4, -7.45, { w: 0.9, d: 0.9, solid: 'box' });
+      add('island', -6.2, -5.2, { w: 2.6, d: 0.9, solid: 'box' });
+      add('table', -6.5, -1.8, { w: 2.2, d: 1.1, solid: 'box' });
+      // feeding stations, one per species
+      add('feeder', -9.5, -3.5, { species: 'dog' }); add('bowl', -9.5, -2.95, { color: 0x4fa3d9 });
+      add('feeder', 4.6, -7.35, { species: 'cat' }); // back-left corner: faces the camera
+      add('feeder', -6, 6.2, { species: 'bird', radius: 0.18, solid: 'circle' });
+      add('feeder', -4.2, 9.5, { species: 'bee', radius: 0.18, solid: 'circle' });
+      add('feeder', 8.2, 4.4, { species: 'bat', radius: 0.18, solid: 'circle' });
+      add('rug', 0.5, -3, { w: 3.6, d: 2.6, color: 0x8d99ae });
+      add('couch', 0.5, -0.9, { w: 3, d: 0.9, solid: 'box', color: 0xedede9 });
+      add('coffee_table', 0.5, -2.8, { w: 1.3, d: 0.7, solid: 'box' });
+      add('tv', 0.5, -7.6, { w: 2.4, d: 0.4, solid: 'box' });
+      add('armchair', -1.9, -3, { w: 0.9, d: 0.9, solid: 'box', color: 0x2b2d42, face: 'e' });
+      add('armchair', 2.9, -3, { w: 0.9, d: 0.9, solid: 'box', color: 0x2b2d42, face: 'w' });
+      add('bookshelf', -2.9, -7.65, { w: 2, d: 0.5, solid: 'box' });
+      add('plant', 3.4, 1.4, { radius: 0.3, solid: 'circle' });
+      add('lamp', -1.1, -7.5, { radius: 0.25, solid: 'circle' });
+      add('bed', 7, -6.6, { w: 2, d: 2.4, solid: 'box', color: 0xf8f8f8 });
+      add('nightstand', 5.6, -7.6, { w: 0.6, d: 0.5, solid: 'box' });
+      add('nightstand', 8.4, -7.6, { w: 0.6, d: 0.5, solid: 'box' });
+      add('dresser', 9.6, -3.5, { w: 0.6, d: 1.6, solid: 'box' });
+      add('rug', 7, -4.3, { w: 2.4, d: 1.4, color: 0xbfa98a });
+      add('tub', 4.65, 0.4, { w: 1, d: 2.4, solid: 'box' }); // against the camera-facing wall so it's visible
+      add('toilet', 8.6, -1.45, { radius: 0.35, solid: 'circle' });
+      add('sink', 9.55, 0.6, { w: 0.6, d: 0.9, solid: 'box' });
+      add('lounger', 1.3, 3.5, { w: 0.7, d: 1.8, solid: 'box', face: 's' });
+      add('lounger', 2.7, 3.5, { w: 0.7, d: 1.8, solid: 'box', face: 's' });
+      add('umbrella', 2, 3.2, { radius: 0.08, solid: 'circle' });
+      add('coffee_table', 6, 3.5, { w: 1, d: 1, solid: 'box' });
+      add('plant', -9.4, 2.6, { radius: 0.3, solid: 'circle' });
+      add('plant', 9.4, 2.6, { radius: 0.3, solid: 'circle' });
+      add('pool', 2, 8, { w: 8, d: 3.5, solid: 'box' });
+      add('tree', -8, 10.5, { radius: 0.5, solid: 'circle' });
+      add('tree', 8.5, 10.5, { radius: 0.5, solid: 'circle' });
+      add('doghouse', 8.5, 6.2, { w: 1.4, d: 1.4, solid: 'box' });
+      bed(-9.5, -4.5, 7, 11.5, 30);
+    },
+  },
   apartment: {
     name: 'NYC Apartment',
     theme: 'city', sky: 0xb8c7d9, groundY: -40, fenceKind: 'glass_rail',
@@ -119,78 +191,6 @@ export const LAYOUTS = {
     },
   },
 
-  villa: {
-    name: 'Modern Villa',
-    theme: 'tropical', sky: 0x8fd0ff,
-    outside(add, rand) { // the beach starts right past the back fence; palms hug the property
-      add('sand', 0, 19, { w: 90, d: 13 });
-      add('ocean', 0, 55, { w: 140, d: 60 });
-      for (let i = 0; i < 8; i++) add('palm', (i % 2 ? 1 : -1) * (12.2 + rand() * 2.5), -8 + i * 2.6 + rand(), { s: 0.9 + rand() * 0.4, hue: rand() });
-      for (let i = 0; i < 7; i++) add('palm', -18 + i * 6 + rand() * 2, 14.5 + rand() * 5, { s: 0.9 + rand() * 0.5, hue: rand() });
-      for (let i = 0; i < 4; i++) add('palm', (i % 2 ? 1 : -1) * (15 + rand() * 3), -12 - rand() * 4, { s: 1 + rand() * 0.4, hue: rand() });
-      add('hedge', -10.8, 7, { w: 0.9, d: 10 }); add('hedge', 10.8, 7, { w: 0.9, d: 10 }); add('hedge', 0, -8.8, { w: 21, d: 0.9 });
-      for (const [x, z] of [[-10.8, 12.8], [10.8, 12.8], [-10.8, 2.4], [10.8, 2.4]]) add('lantern', x, z);
-      for (let i = 0; i < 8; i++) add('rock', (rand() - 0.5) * 40, 22 + rand() * 2.5, { s: 0.3 + rand() * 0.5 });
-      add('umbrella', -6, 18); add('umbrella', 7, 19.5);
-      add('lounger', -7, 19.2, { w: 0.7, d: 1.8, face: 's' }); add('lounger', -5, 19.2, { w: 0.7, d: 1.8, face: 's' });
-      add('river_boat', 18, 40);
-    },
-    half: 13, spawn: { x: 0.5, z: -5 }, ground: 0x5aa83c,
-    rooms: [
-      { name: 'open living space', x1: -10, x2: 4, z1: -8, z2: 2, floor: 0xe8e4dc },
-      { name: 'master bedroom', x1: 4, x2: 10, z1: -8, z2: -2, floor: 0xc9c2b8 },
-      { name: 'bathroom', x1: 4, x2: 10, z1: -2, z2: 2, floor: 0xf2f2f2, tiles: 0xdcdcdc },
-      { outdoor: true, name: 'patio', x1: -10, x2: 10, z1: 2, z2: 5, floor: 0xb08d63 },
-      { outdoor: true, name: 'pool garden', x1: -10, x2: 10, z1: 5, z2: 12, floor: GRASS },
-    ],
-    walls: [
-      [-10, -8, 10, -8], [-10, -8, -10, 2], [10, -8, 10, 2],
-      [-10, 2, -6, 2], [-2, 2, 10, 2],
-      [4, -8, 4, -5], [4, -3.2, 4, 2],
-      [4, -2, 6, -2], [7.8, -2, 10, -2],
-    ],
-    fence: [[-10, 12, 10, 12], [-10, 2, -10, 12], [10, 2, 10, 12]],
-    items(add, bed) {
-      add('counter', -6.2, -7.55, { w: 4.4, d: 0.7, solid: 'box' });
-      add('fridge', -9.4, -7.45, { w: 0.9, d: 0.9, solid: 'box' });
-      add('island', -6.2, -5.2, { w: 2.6, d: 0.9, solid: 'box' });
-      add('table', -6.5, -1.8, { w: 2.2, d: 1.1, solid: 'box' });
-      // feeding stations, one per species
-      add('feeder', -9.5, -3.5, { species: 'dog' }); add('bowl', -9.5, -2.95, { color: 0x4fa3d9 });
-      add('feeder', 4.6, -7.35, { species: 'cat' }); // back-left corner: faces the camera
-      add('feeder', -6, 6.2, { species: 'bird', radius: 0.18, solid: 'circle' });
-      add('feeder', -4.2, 9.5, { species: 'bee', radius: 0.18, solid: 'circle' });
-      add('feeder', 8.2, 4.4, { species: 'bat', radius: 0.18, solid: 'circle' });
-      add('rug', 0.5, -3, { w: 3.6, d: 2.6, color: 0x8d99ae });
-      add('couch', 0.5, -0.9, { w: 3, d: 0.9, solid: 'box', color: 0xedede9 });
-      add('coffee_table', 0.5, -2.8, { w: 1.3, d: 0.7, solid: 'box' });
-      add('tv', 0.5, -7.6, { w: 2.4, d: 0.4, solid: 'box' });
-      add('armchair', -1.9, -3, { w: 0.9, d: 0.9, solid: 'box', color: 0x2b2d42, face: 'e' });
-      add('armchair', 2.9, -3, { w: 0.9, d: 0.9, solid: 'box', color: 0x2b2d42, face: 'w' });
-      add('bookshelf', -2.9, -7.65, { w: 2, d: 0.5, solid: 'box' });
-      add('plant', 3.4, 1.4, { radius: 0.3, solid: 'circle' });
-      add('lamp', -1.1, -7.5, { radius: 0.25, solid: 'circle' });
-      add('bed', 7, -6.6, { w: 2, d: 2.4, solid: 'box', color: 0xf8f8f8 });
-      add('nightstand', 5.6, -7.6, { w: 0.6, d: 0.5, solid: 'box' });
-      add('nightstand', 8.4, -7.6, { w: 0.6, d: 0.5, solid: 'box' });
-      add('dresser', 9.6, -3.5, { w: 0.6, d: 1.6, solid: 'box' });
-      add('rug', 7, -4.3, { w: 2.4, d: 1.4, color: 0xbfa98a });
-      add('tub', 4.65, 0.4, { w: 1, d: 2.4, solid: 'box' }); // against the camera-facing wall so it's visible
-      add('toilet', 8.6, -1.45, { radius: 0.35, solid: 'circle' });
-      add('sink', 9.55, 0.6, { w: 0.6, d: 0.9, solid: 'box' });
-      add('lounger', 1.3, 3.5, { w: 0.7, d: 1.8, solid: 'box', face: 's' });
-      add('lounger', 2.7, 3.5, { w: 0.7, d: 1.8, solid: 'box', face: 's' });
-      add('umbrella', 2, 3.2, { radius: 0.08, solid: 'circle' });
-      add('coffee_table', 6, 3.5, { w: 1, d: 1, solid: 'box' });
-      add('plant', -9.4, 2.6, { radius: 0.3, solid: 'circle' });
-      add('plant', 9.4, 2.6, { radius: 0.3, solid: 'circle' });
-      add('pool', 2, 8, { w: 8, d: 3.5, solid: 'box' });
-      add('tree', -8, 10.5, { radius: 0.5, solid: 'circle' });
-      add('tree', 8.5, 10.5, { radius: 0.5, solid: 'circle' });
-      add('doghouse', 8.5, 6.2, { w: 1.4, d: 1.4, solid: 'box' });
-      bed(-9.5, -4.5, 7, 11.5, 30);
-    },
-  },
 };
 
 // Furniture with a front. Local "front" is +z; face says which world direction it points:
@@ -226,7 +226,7 @@ export function dayClock(now = Date.now()) {
   const phase = elevation > 0.25 ? 'day' : elevation > -0.1 ? (t < 0.5 ? 'dawn' : 'dusk') : 'night';
   return { t, elevation, phase, time: `${hh}:${mm}` };
 }
-export const DEFAULT_LAYOUT = 'apartment';
+export const DEFAULT_LAYOUT = 'villa';
 
 export function generateWorld(layoutId = DEFAULT_LAYOUT, seed = 7) {
   const L = LAYOUTS[layoutId] || LAYOUTS[DEFAULT_LAYOUT];
