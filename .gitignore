@@ -6,3 +6,5 @@ worker/.env
 .DS_Store
 supabase/.temp
 .claude/
+.vercel
+.vercel

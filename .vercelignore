@@ -1,0 +1,8 @@
+# never upload secrets or local-only bits
+.env
+.env.*
+!.env.example
+worker/
+scripts/
+supabase/
+.claude/

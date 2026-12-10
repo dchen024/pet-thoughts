@@ -93,7 +93,7 @@ export const LAYOUTS = {
       add('island', -5, -1.6, { w: 3, d: 0.7, solid: 'box' });
       // feeding stations, one per species
       add('feeder', -3, -4.6, { species: 'dog' }); add('bowl', -2.45, -4.6, { color: 0x4fa3d9 });
-      add('feeder', 7.3, 3.2, { species: 'cat' });
+      add('feeder', 3.6, -5.35, { species: 'cat' }); // back-left corner: faces the camera
       add('feeder', -6, 5.3, { species: 'bird', radius: 0.18, solid: 'circle' });
       add('feeder', 6, 5.3, { species: 'bee', radius: 0.18, solid: 'circle' });
       add('feeder', -7.4, 0.2, { species: 'bat', radius: 0.18, solid: 'circle' });
@@ -157,7 +157,7 @@ export const LAYOUTS = {
       add('table', -6.5, -1.8, { w: 2.2, d: 1.1, solid: 'box' });
       // feeding stations, one per species
       add('feeder', -9.5, -3.5, { species: 'dog' }); add('bowl', -9.5, -2.95, { color: 0x4fa3d9 });
-      add('feeder', 9.4, -5.6, { species: 'cat' });
+      add('feeder', 4.6, -7.35, { species: 'cat' }); // back-left corner: faces the camera
       add('feeder', -6, 6.2, { species: 'bird', radius: 0.18, solid: 'circle' });
       add('feeder', -4.2, 9.5, { species: 'bee', radius: 0.18, solid: 'circle' });
       add('feeder', 8.2, 4.4, { species: 'bat', radius: 0.18, solid: 'circle' });
