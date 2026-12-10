@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Pet Thoughts: a multiplayer home full of pets whose thoughts you can read</title>
+  <meta name="description" content="Join from your phone, pick a gamertag and walk around a shared 3D NYC highrise or beach villa. Pets wander, follow their owners, get hungry and think out loud in thought bubbles. Feed them, pet them, clean up after them, and chat with people nearby. Built on Supabase Auth, Realtime and Postgres with Row Level Security." />
+  <meta property="og:title" content="Pet Thoughts" />
+  <meta property="og:description" content="A multiplayer 3D home full of pets whose inner thoughts you can read. Supabase Realtime + Three.js." />
+  <meta name="theme-color" content="#1b1f2a" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="app"></div>
+  <div id="labels"></div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="hud-top">
+      <span id="hud-name"></span>
+      <span id="hud-clock"></span>
+      <span id="hud-online"></span>
+      <select id="layout-pick" title="Home layout"></select>
+      <select id="time-pick" title="Time of day">
+        <option value="live">🕒 Live cycle</option><option value="sunrise">🌅 Sunrise</option><option value="morning">🌤 Morning</option>
+        <option value="afternoon">☀️ Afternoon</option><option value="sunset">🌇 Sunset</option><option value="evening">🌆 Evening</option><option value="night">🌙 Night</option>
+      </select>
+      <select id="weather-pick" title="Weather">
+        <option value="clear">Clear</option><option value="cloudy">☁️ Cloudy</option><option value="rain">🌧 Rain</option>
+        <option value="storm">⛈ Storm</option><option value="snow">❄️ Snow</option><option value="fog">🌫 Fog</option>
+      </select>
+      <button id="btn-vision" class="hidden" title="See through your pet's eyes">👁 pet eyes</button>
+    </div>
+    <div id="chat" class="hidden">
+      <div id="chat-presets"></div>
+      <form id="chat-form" autocomplete="off">
+        <input id="chat-input" maxlength="120" placeholder="Say something to people nearby… (Enter)" />
+      </form>
+      <div id="chat-error" class="error"></div>
+    </div>
+    <button id="btn-chat" title="Chat (Enter)">💬</button>
+  </div>
+
+  <!-- Gamertag claim -->
+  <div id="join" class="panel hidden">
+    <h1>🐾 Pet Thoughts</h1>
+    <p class="pitch">A shared 3D home full of pets whose <b>inner thoughts</b> float above their heads.
+      Everyone here is in the same world, live.</p>
+    <ul class="howto">
+      <li>🕹 Move: WASD / arrows (joystick on phones), Shift to run</li>
+      <li>✋ E: feed pets at their station, pet them, clean up 💩, sit, lie in bed, switch on the TV</li>
+      <li>💬 Enter: chat with people nearby (presets too)</li>
+      <li>🔍 Scroll or pinch to zoom out over NYC</li>
+    </ul>
+    <p>Pick a gamertag to jump in:</p>
+    <form id="join-form" autocomplete="off">
+      <input id="join-tag" maxlength="16" placeholder="gamertag (3–16, a-z 0-9 _)" />
+      <button type="submit">Enter</button>
+    </form>
+    <div id="join-error" class="error"></div>
+  </div>
+
+  <!-- Admin login -->
+  <div id="admin-login" class="panel hidden">
+    <h1>Admin sign in</h1>
+    <form id="admin-form" autocomplete="on">
+      <input id="admin-email" type="email" placeholder="email" />
+      <input id="admin-pass" type="password" placeholder="password" />
+      <div class="row">
+        <button type="submit">Sign in</button>
+        <button type="button" id="admin-signup" class="ghost">Sign up</button>
+      </div>
+    </form>
+    <div id="admin-error" class="error"></div>
+  </div>
+
+  <!-- Admin panel -->
+  <div id="admin-panel" class="hidden">
+    <h2>Admin</h2>
+    <form id="spawn-form" autocomplete="off">
+      <select id="spawn-species">
+        <option>dog</option><option>cat</option><option>bee</option><option>bird</option><option>bat</option>
+      </select>
+      <input id="spawn-name" maxlength="16" placeholder="pet name" />
+      <input id="spawn-owner" maxlength="16" placeholder="owner gamertag (blank = wild)" />
+      <div class="row">
+        <button type="submit">Spawn at me</button>
+        <button type="button" id="spawn-click" class="ghost">Click ground…</button>
+      </div>
+    </form>
+    <div id="admin-msg" class="error"></div>
+    <h3>Pets</h3>
+    <div id="admin-pets"></div>
+    <h3>Online</h3>
+    <div id="admin-players"></div>
+  </div>
+
+  <!-- Projector overlay -->
+  <div id="projector" class="hidden">
+    <canvas id="qr"></canvas>
+    <div id="qr-url"></div>
+  </div>
+
+  <div id="joystick" class="hidden"><div id="stick"></div></div>
+  <button id="btn-run" class="hidden">RUN</button>
+  <button id="interact-hint" class="hidden"></button>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

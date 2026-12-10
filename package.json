@@ -1,0 +1,23 @@
+{
+  "name": "pet-thoughts",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host",
+    "worker": "node worker/index.mjs",
+    "bots": "node scripts/bot.mjs",
+    "make-admin": "node scripts/make-admin.mjs",
+    "check": "node scripts/check-layouts.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "qrcode": "^1.5.4",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.2"
+  }
+}
