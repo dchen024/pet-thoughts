@@ -197,7 +197,9 @@ export function createWorld(container, layoutId) {
     if (p.kind !== 'rug') shadowify(g);
     scene.add(g);
   }
-  const colliders = getColliders(props);
+  // the pool blocks pets (worker uses every solid) but players can swim in it
+  const colliders = getColliders(props).filter((c) => !c.swim);
+  const swimZones = props.filter((p) => p.swim);
 
   // themed scenery outside the house (no collision; you can't reach it)
   for (const d of layout.decor) {
@@ -356,6 +358,7 @@ export function createWorld(container, layoutId) {
   let lastRenderS = 0;
   return {
     scene, camera, renderer, colliders, props, ground, layout, half: layout.half,
+    inWater: (x, z) => swimZones.some((p) => Math.abs(x - p.x) < p.w / 2 - 0.15 && Math.abs(z - p.z) < p.d / 2 - 0.15),
     setView(half) { viewHalf = half; resize(); },
     zoom(factor) { viewHalf = Math.min(140, Math.max(3.5, viewHalf * factor)); resize(); return viewHalf; },
     setVision(mode) { postMat.uniforms.mode.value = mode; },
@@ -364,7 +367,8 @@ export function createWorld(container, layoutId) {
     setWeather(name) { weather = WEATHER[name] || WEATHER.clear; },
     interactables,
     // nearest switchable thing within reach of (x, z), with the label to show
-    nearestInteractable(x, z, reach = 1.3) {
+    // isTaken(seat) → true when someone already sits/lies there (one person per seat)
+    nearestInteractable(x, z, { reach = 1.3, isTaken = () => false } = {}) {
       let best = null, bd = reach;
       for (const it of interactables) {
         const { item } = it, hw = (item.w ?? 0.5) / 2, hd = (item.d ?? 0.5) / 2;
@@ -374,7 +378,9 @@ export function createWorld(container, layoutId) {
       if (!best) return null;
       if (best.type === 'feeder') return { ...best, species: best.item.species, label: FEEDER_LABEL[best.item.species] };
       if (best.type === 'seat') {
-        const seat = best.seats.reduce((a, b) => (Math.hypot(a.x - x, a.z - z) <= Math.hypot(b.x - x, b.z - z) ? a : b));
+        const free = best.seats.filter((st) => !isTaken(st));
+        if (!free.length) return { ...best, type: 'full', label: `${SEAT_LABEL[best.item.kind]} (taken)` };
+        const seat = free.reduce((a, b) => (Math.hypot(a.x - x, a.z - z) <= Math.hypot(b.x - x, b.z - z) ? a : b));
         return { ...best, seat, label: SEAT_LABEL[best.item.kind] };
       }
       const name = best.item.kind === 'tv' ? 'TV' : 'lamp';
@@ -1050,7 +1056,8 @@ export class Actor {
     this.x = 0; this.z = 0; this.rotY = 0;
     this.tx = 0; this.tz = 0; this.tRot = 0; // interpolation targets
     this.lastX = 0; this.lastZ = 0; this.speed = 0; this.phase = Math.random() * 6;
-    this.pose = null; this.poseY = 0; // 'sit' | 'lie' | null
+    this.pose = null; this.poseY = 0; // 'sit' | 'lie' | 'swim' | null
+    this.jumpY = 0; this.tJump = 0; // jump height (local physics for me, interpolated for others)
     this.group.rotation.order = 'YXZ'; // facing (Y) applied after the lie-down tilt (X)
 
     this.tagEl = document.createElement('div');
@@ -1084,7 +1091,7 @@ export class Actor {
   // seatY = height of the seat / mattress surface
   setPose(pose, seatY = 0) {
     this.pose = pose || null;
-    this.poseY = pose === 'sit' ? seatY - 0.56 : pose === 'lie' ? seatY + 0.16 : 0;
+    this.poseY = pose === 'sit' ? seatY - 0.56 : pose === 'lie' ? seatY + 0.16 : pose === 'swim' ? -0.74 : 0;
   }
   say(text, kind = 'speech', ms = 6000) {
     this.bubbleEl.textContent = text;
@@ -1098,6 +1105,7 @@ export class Actor {
   // move toward network target (remote actors)
   interpolate(dt, rate = 10) {
     const k = 1 - Math.exp(-rate * dt);
+    this.jumpY += (this.tJump - this.jumpY) * Math.min(1, k * 1.8);
     this.x += (this.tx - this.x) * k;
     this.z += (this.tz - this.z) * k;
     let d = this.tRot - this.rotY;
@@ -1113,11 +1121,18 @@ export class Actor {
       this.speed += (v - this.speed) * Math.min(1, dt * 12);
     }
     this.lastX = this.x; this.lastZ = this.z;
-    this.group.position.set(this.x, this.poseY, this.z);
+    this.group.position.set(this.x, this.poseY + this.jumpY, this.z);
     this.group.rotation.y = this.rotY;
     this.group.rotation.x += ((this.pose === 'lie' ? -Math.PI / 2 : 0) - this.group.rotation.x) * Math.min(1, dt * 12);
 
     const r0 = this.rig;
+    if (this.pose === 'swim' && r0.arms) { // front crawl: arms windmill, legs hidden under the water line
+      const k = Math.min(1, dt * 10), stroke = performance.now() / 1000 * (this.speed > 0.2 ? 6 : 2.5);
+      r0.arms[0].rotation.x = -stroke; r0.arms[1].rotation.x = -stroke - Math.PI;
+      for (const l of r0.legs) l.rotation.x += (0 - l.rotation.x) * k;
+      if (r0.body) { r0.body.position.y = Math.sin(stroke * 2) * 0.03; r0.body.rotation.x += (0.25 - r0.body.rotation.x) * k; }
+      return;
+    }
     if (this.pose && r0.legs && !r0.quad) { // seated / lying: hold the pose, no walk cycle
       const k = Math.min(1, dt * 12), legT = this.pose === 'sit' ? -Math.PI / 2 : 0, armT = this.pose === 'sit' ? -0.35 : 0;
       for (const l of r0.legs) l.rotation.x += (legT - l.rotation.x) * k;

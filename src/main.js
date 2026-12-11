@@ -1,11 +1,11 @@
 import { createWorld, Actor, resolveMove } from './world.js';
 import { LAYOUTS, LAYOUT_IDS, DEFAULT_LAYOUT } from './worldgen.js';
-import { initInput, moveVector } from './input.js';
+import { initInput, moveVector, takeJump } from './input.js';
 import * as net from './net.js';
 import { createPets } from './pets.js';
 import { setupAdmin, adminLogin } from './admin.js';
 
-const WALK = 3.2, RUN = 6.2;
+const WALK = 3.2, RUN = 6.2, SWIM = 1.9, JUMP_V = 4.4, GRAVITY = 13;
 const params = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
 const isTyping = () => ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName);
@@ -98,6 +98,7 @@ async function main() {
         if (!a) { a = new Actor(world, { id: m.id, label: peers[m.id] ?? '…' }); a.place(m.x, m.z, m.r); remotes.set(m.id, a); }
         a.target(m.x, m.z, m.r);
         a.setPose(m.pose, m.py);
+        a.tJump = m.j ?? 0;
       },
       interact({ id, on }) { world.setInteract(id, on); },
       hello() { // someone joined: tell them where we are and what's switched on
@@ -115,11 +116,11 @@ async function main() {
   function sendMove(force) {
     if (!room) return;
     const t = performance.now();
-    const changed = Math.abs(me.x - lastSent.x) > 0.01 || Math.abs(me.z - lastSent.z) > 0.01 || Math.abs(me.rotY - lastSent.r) > 0.02 || me.pose !== lastSent.pose;
+    const changed = Math.abs(me.x - lastSent.x) > 0.01 || Math.abs(me.z - lastSent.z) > 0.01 || Math.abs(me.rotY - lastSent.r) > 0.02 || me.pose !== lastSent.pose || me.jumpY > 0;
     if (!force && !(changed && t - lastSentAt > 95) && t - lastSentAt < 1000) return;
     lastSent = { x: me.x, z: me.z, r: me.rotY, pose: me.pose };
     lastSentAt = t;
-    room.send('move', { id: uid, x: +me.x.toFixed(2), z: +me.z.toFixed(2), r: +me.rotY.toFixed(2), pose: me.pose, py: me.seatY ?? 0 });
+    room.send('move', { id: uid, x: +me.x.toFixed(2), z: +me.z.toFixed(2), r: +me.rotY.toFixed(2), pose: me.pose, py: me.seatY ?? 0, j: +me.jumpY.toFixed(2) });
   }
   if (net.supabase) setInterval(() => {
     if (Math.hypot(me.x - lastSaved.x, me.z - lastSaved.z) < 0.05 || me.seat) return;
@@ -149,7 +150,11 @@ async function main() {
   function interact() {
     if (me.seat) return standUp();
     if (!nearby) return;
-    if (nearby.type === 'seat') return sitDown(nearby.seat, nearby.item.kind);
+    if (nearby.type === 'full') return me.say('someone is already there', 'speech', 1500);
+    if (nearby.type === 'seat') {
+      if (seatTaken(nearby.seat)) return; // someone sat down a moment ago
+      return sitDown(nearby.seat, nearby.item.kind);
+    }
     if (nearby.type === 'pet') { // petting: hearts for everyone, and the worker cheers the pet up
       pets.say(nearby.id, '❤️', 'speech');
       room?.send('react', { id: nearby.id, text: '❤️', by: uid });
@@ -182,10 +187,13 @@ async function main() {
   if (net.supabase) setupChat({ me, uid, remotes });
   if (net.supabase) { net.heartbeat(uid); setInterval(() => net.heartbeat(uid), 30_000); }
 
+  // a seat is taken when another player is sitting/lying right on it
+  const seatTaken = (st) => [...remotes.values()].some((a) => a.pose && a.pose !== 'swim' && Math.hypot(a.tx - st.x, a.tz - st.z) < 0.3);
+
   // what E does here: messes and feeding stations win over petting (hungry pets crowd their feeder,
   // and pets hang around their own poop), then pets, then furniture
   function pickTarget() {
-    const p = pets.nearest(me.x, me.z), thing = world.nearestInteractable(me.x, me.z);
+    const p = pets.nearest(me.x, me.z), thing = world.nearestInteractable(me.x, me.z, { isTaken: seatTaken });
     if (p?.type === 'mess') return p;
     if (thing?.type === 'feeder') return thing;
     return p ?? thing;
@@ -196,10 +204,20 @@ async function main() {
     if (me.seat) {
       if (v.mag > 0.3) standUp(); // walking away gets you up
     } else if (v.mag > 0.05) {
-      const speed = v.sprint ? RUN : WALK;
+      const speed = me.pose === 'swim' ? SWIM : v.sprint ? RUN : WALK;
       const p = resolveMove(me.x + v.x * speed * dt, me.z + v.z * speed * dt, world.colliders, world.half);
       me.x = p.x; me.z = p.z;
       me.rotY = Math.atan2(v.x, v.z);
+    }
+    // swimming: step into the pool and you're in it
+    const wet = world.inWater(me.x, me.z);
+    if (wet && me.pose !== 'swim' && !me.seat && me.jumpY === 0) { me.setPose('swim'); me.say('💦', 'speech', 1200); sendMove(true); }
+    else if (!wet && me.pose === 'swim') { me.setPose(null); sendMove(true); }
+    // jumping (not while seated or swimming)
+    if (takeJump() && !me.seat && me.pose !== 'swim' && me.jumpY === 0) me.vy = JUMP_V;
+    if (me.vy || me.jumpY > 0) {
+      me.jumpY = Math.max(0, me.jumpY + (me.vy ?? 0) * dt);
+      me.vy = me.jumpY === 0 ? 0 : (me.vy ?? 0) - GRAVITY * dt;
     }
     me.update(dt);
     sendMove(false);

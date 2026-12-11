@@ -78,7 +78,7 @@ export const LAYOUTS = {
       add('coffee_table', 6, 3.5, { w: 1, d: 1, solid: 'box' });
       add('plant', -9.4, 2.6, { radius: 0.3, solid: 'circle' });
       add('plant', 9.4, 2.6, { radius: 0.3, solid: 'circle' });
-      add('pool', 2, 8, { w: 8, d: 3.5, solid: 'box' });
+      add('pool', 2, 8, { w: 8, d: 3.5, solid: 'box', swim: true }); // players swim; pets walk around it
       add('tree', -8, 10.5, { radius: 0.5, solid: 'circle' });
       add('tree', 8.5, 10.5, { radius: 0.5, solid: 'circle' });
       add('doghouse', 8.5, 6.2, { w: 1.4, d: 1.4, solid: 'box' });

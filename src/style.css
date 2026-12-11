@@ -55,3 +55,4 @@ button.ghost { background: transparent; color: #fff; }
 
 .panel .pitch { font-size: 14px; line-height: 1.4; margin: 6px 0 10px; }
 .panel .howto { text-align: left; font-size: 12px; line-height: 1.5; padding-left: 18px; margin: 0 0 10px; opacity: 0.9; }
+#btn-jump { position: fixed; right: 110px; bottom: 40px; width: 70px; height: 70px; border-radius: 50%; background: #ffffff33; color: #fff; border: 2px solid #fff8; z-index: 5; font-size: 13px; touch-action: none; }

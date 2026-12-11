@@ -1,12 +1,17 @@
 // Keyboard (WASD/arrows) + on-screen joystick. Returns a camera-relative XZ move vector.
 const keys = new Set();
 const joy = { x: 0, y: 0 };
-let runHeld = false;
+let runHeld = false, jumpQueued = false;
+export const takeJump = () => { const j = jumpQueued; jumpQueued = false; return j; };
 let typing = () => false;
 
 export function initInput({ isTyping } = {}) {
   if (isTyping) typing = isTyping;
-  window.addEventListener('keydown', (e) => { if (!typing()) keys.add(e.key.toLowerCase()); });
+  window.addEventListener('keydown', (e) => {
+    if (typing()) return;
+    keys.add(e.key.toLowerCase());
+    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) jumpQueued = true; }
+  });
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
   window.addEventListener('blur', () => keys.clear());
 
@@ -21,6 +26,9 @@ export function initInput({ isTyping } = {}) {
   const stop = () => { runHeld = false; run.classList.remove('on'); };
   run.addEventListener('touchend', stop);
   run.addEventListener('touchcancel', stop);
+  const jump = document.getElementById('btn-jump');
+  jump.classList.remove('hidden');
+  jump.addEventListener('touchstart', (e) => { jumpQueued = true; e.preventDefault(); }, { passive: false });
   let active = null;
   const move = (t) => {
     const r = pad.getBoundingClientRect();
