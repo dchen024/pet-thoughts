@@ -43,7 +43,18 @@ export async function runBrain({ sb, runMs = 57_000, holder = `brain-${Math.rand
     // ---------- world ----------
     let layout, cols, walls, feeders = {}, timeOfDay = 'live';
     const pets = new Map(), players = new Map();
-    let online = new Set(), messCount = 0;
+    let presence = new Set(), heartbeats = new Set(), messCount = 0;
+    // who's here: realtime presence, plus anyone whose game heartbeated in the last 90s, plus anyone moving.
+    // (presence alone proved unreliable from the Edge runtime, so the database heartbeat is the backstop)
+    const online = {
+      has: (id) => presence.has(id) || heartbeats.has(id) || (players.get(id)?.at ?? 0) > Date.now() - 5000,
+      get size() { return new Set([...presence, ...heartbeats, ...[...players].filter(([, q]) => q.at > Date.now() - 5000).map(([id]) => id)]).size; },
+    };
+    async function refreshHeartbeats() {
+      const since = new Date(Date.now() - 90_000).toISOString();
+      const { data } = await sb.from('profiles').select('id').gt('last_seen', since);
+      heartbeats = new Set((data ?? []).map((r) => r.id));
+    }
 
     async function loadLayout() {
       const { data } = await sb.from('world_settings').select('layout, time_of_day').eq('id', 1).maybeSingle();
@@ -90,7 +101,7 @@ export async function runBrain({ sb, runMs = 57_000, holder = `brain-${Math.rand
     // ---------- realtime ----------
     const ch = sb.channel('world', { config: { broadcast: { self: false } } });
     channels.push(ch);
-    ch.on('presence', { event: 'sync' }, () => { online = new Set(Object.keys(ch.presenceState())); });
+    ch.on('presence', { event: 'sync' }, () => { presence = new Set(Object.keys(ch.presenceState())); });
     ch.on('broadcast', { event: 'move' }, ({ payload: m }) => players.set(m.id, { x: m.x, z: m.z, swim: m.pose === 'swim', at: Date.now() }));
     ch.on('broadcast', { event: 'feed' }, async ({ payload }) => {
       if (!active) return;
@@ -111,10 +122,11 @@ export async function runBrain({ sb, runMs = 57_000, holder = `brain-${Math.rand
       ch.subscribe((s) => { if (s === 'SUBSCRIBED') { clearTimeout(t); resolve(); } });
     });
     await sleep(1500); // let presence sync so we know who's around
+    await refreshHeartbeats();
 
     // warmed up: now take over from the previous brain (it holds the lease until ~4s past the minute)
     let got = false;
-    for (let i = 0; i < 12 && !(got = await lease(20)); i++) await sleep(500);
+    for (let i = 0; i < 40 && !(got = await lease(20)); i++) await sleep(500); // up to 20s for the handover
     if (!got) return 'another brain is running';
     active = true;
     const { data: run } = await sb.from('brain_runs').insert({ holder, online: online.size, status: 'running' }).select('id').single();
@@ -124,8 +136,9 @@ export async function runBrain({ sb, runMs = 57_000, holder = `brain-${Math.rand
 
     // ---------- nobody here: wait for someone to join (pets wake up right away), else just get a little hungry ----------
     const end = Date.now() + runMs;
-    while (online.size === 0 && Date.now() < end - 2000) { await lease(20); await sleep(2000); }
+    while (online.size === 0 && Date.now() < end - 2000) { await lease(20); await sleep(2000); await refreshHeartbeats(); }
     if (online.size === 0) {
+      await beat({ status: 'idle: nobody online' });
       for (const p of pets.values()) {
         const hunger = Math.min(100, Math.round(p.hunger + IDLE_HUNGER_PER_MIN));
         if (hunger !== p.hunger) await sb.from('pets').update({ hunger, mood: hunger > 70 ? 'hungry' : p.mood, current_action: 'sit' }).eq('id', p.id);
@@ -238,11 +251,12 @@ export async function runBrain({ sb, runMs = 57_000, holder = `brain-${Math.rand
     }, TICK_MS));
     timers.push(setInterval(persist, PERSIST_MS));
     timers.push(setInterval(() => syncPets(false), 3000));
-    timers.push(setInterval(() => { lease(20); beat(); }, 5_000)); // keep the lease while we run + heartbeat
+    timers.push(setInterval(() => { lease(20); beat(); refreshHeartbeats(); }, 5_000)); // keep the lease, heartbeat, who's online
 
     while (Date.now() < end) await sleep(500);
     timers.forEach(clearInterval);
     await persist();
+    await sb.rpc('release_brain_lease', { p_holder: holder }); active = false; // next brain can take over now
     await beat({ status: 'finished' });
     return `ran ${Math.round(runMs / 1000)}s with ${pets.size} pets, ${online.size} online`;
   } finally {
