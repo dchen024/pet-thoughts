@@ -115,7 +115,7 @@ export const updatePet = (id, patch) => supabase.from('pets').update(patch).eq('
 export const removePet = (id) => supabase.from('pets').delete().eq('id', id);
 
 export async function loadMesses() {
-  const { data } = await supabase.from('pet_messes').select('id, kind, x, z');
+  const { data } = await supabase.from('pet_messes').select('id, kind, x, z, pet_id');
   return data ?? [];
 }
 export const cleanMess = (id) => supabase.from('pet_messes').delete().eq('id', id);

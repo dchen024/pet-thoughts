@@ -4,6 +4,7 @@ import { initInput, moveVector, takeJump } from './input.js';
 import * as net from './net.js';
 import { createPets } from './pets.js';
 import { setupAdmin, adminLogin } from './admin.js';
+import { createTasks, showToast } from './tasks.js';
 
 const WALK = 3.2, RUN = 6.2, SWIM = 1.9, JUMP_V = 4.4, GRAVITY = 13;
 const params = new URLSearchParams(location.search);
@@ -108,6 +109,7 @@ async function main() {
       pets: (list) => pets.onPositions(list),
       thought: ({ id, text }) => pets.say(id, text, 'thought'),
       react: ({ id, text }) => pets.say(id, text, 'speech'),
+      toast: ({ text }) => showToast(text),
     },
   }) : null;
 
@@ -162,8 +164,12 @@ async function main() {
     }
     if (nearby.type === 'mess') {
       const id = nearby.id;
+      const toast = tasks?.cleaned(gamertag, id); // read the mess before it's gone
       pets.removeMess(id); // gone right away for you; everyone else gets the realtime DELETE
-      net.cleanMess(id).then(({ error }) => me.say(error ? `couldn't clean: ${error.message}` : '🧽 all clean!', 'speech', 1800));
+      net.cleanMess(id).then(({ error }) => {
+        me.say(error ? `couldn't clean: ${error.message}` : '🧽 all clean!', 'speech', 1800);
+        if (!error && toast) { showToast(toast); room?.send('toast', { text: toast }); }
+      });
       return;
     }
     if (nearby.type === 'feeder') {
@@ -172,6 +178,8 @@ async function main() {
         if (error) return me.say(`hmm: ${error.message}`, 'speech', 2500);
         me.say(data ? `fed ${data} ${species}${data === 1 ? '' : 's'} 😋` : `${species} food topped up`, 'speech', 2000);
         room?.send('feed', { by: uid, species });
+        for (const p of pets.pets.values()) if (p.row.species === species) { p.row.hunger = 0; p.actor.setHunger(0); } // task clears instantly here
+        if (data && tasks) { const text = tasks.fed(gamertag, species, data); showToast(text); room?.send('toast', { text }); }
       });
       return;
     }
@@ -184,6 +192,7 @@ async function main() {
   // go live: the frame loop starts driving the player now that everything above exists
   game.me = me; game.tick = tick; // function declarations are hoisted, so tick exists here
   if (admin) setupAdmin({ world, pets, me, getPeers: () => peers });
+  const tasks = net.supabase && settings ? createTasks(pets) : null;
   if (net.supabase) setupChat({ me, uid, remotes });
   if (net.supabase) { net.heartbeat(uid); setInterval(() => net.heartbeat(uid), 30_000); }
 
