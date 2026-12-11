@@ -30,15 +30,15 @@ export async function getProfile(uid) {
 export async function claimGamertag(uid, tag) {
   if (!TAG_RE.test(tag)) return '3–16 letters, numbers or _';
   if (!isClean(tag)) return 'Pick a different gamertag';
-  // claim_gamertag() frees the tag first if its holder has been inactive for 10+ minutes
+  // claim_gamertag() frees the tag first if its holder has been inactive for 2+ minutes
   const { error } = await supabase.rpc('claim_gamertag', { tag });
   if (!error) return null;
-  if (error.code === '23505') return 'That gamertag is taken';
+  if (error.code === '23505') return 'That gamertag is in use (it frees up 2 min after its owner leaves)';
   if (error.code === '23514') return 'Pick a different gamertag';
   return error.message;
 }
 
-// "I'm still here": keeps your gamertag reserved (tags of players inactive 10+ min can be claimed by others)
+// "I'm still here" (every 30s): keeps your gamertag reserved; tags inactive 2+ min can be claimed by others
 export function heartbeat(uid) {
   return supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', uid);
 }

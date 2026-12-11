@@ -421,8 +421,9 @@ export function createWorld(container, layoutId) {
       const ndc = new THREE.Vector2((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
       const ray = new THREE.Raycaster();
       ray.setFromCamera(ndc, camera);
-      const hit = ray.intersectObject(ground)[0];
-      return hit ? { x: hit.point.x, z: hit.point.z } : null;
+      // aim at the floor level (y = 0), not the ground mesh: in the highrise the street is 40 m below
+      const hit = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+      return hit ? { x: hit.x, z: hit.z } : null;
     },
   };
 }

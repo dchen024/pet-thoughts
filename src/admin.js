@@ -1,7 +1,7 @@
 // Admin panel (only shown when is_admin() is true — but RLS is the real gate: non-admin writes fail).
 import * as net from './net.js';
 import { SPECIES_EMOJI } from './pets.js';
-import { isBlocked } from './worldgen.js';
+import { isBlocked, roomAt } from './worldgen.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -20,16 +20,27 @@ export function setupAdmin({ world, pets, me, getPeers }) {
       owner_id = await net.profileIdByTag(ownerTag);
       if (!owner_id) return say(`No player "${ownerTag}" (they must be active)`);
     }
-    if (isBlocked(x, z, world.colliders, 0.35)) return say("Can't spawn inside furniture");
+    if (isBlocked(x, z, world.colliders, 0.35) || roomAt(world.layout, x, z) === 'outside') return say("Can't spawn there: try another spot");
     const { error } = await net.spawnPet({ name, species, owner_id, x, z });
     if (error) return say(error.message);
     say(`Spawned ${SPECIES_EMOJI[species]} ${name}`, true);
     $('spawn-name').value = '';
   }
 
+  // nearest free floor spot around you (in front first), so "spawn at me" works even facing a wall
+  function freeSpotNear() {
+    for (const r of [1.2, 0.9, 1.6, 2.1, 2.8]) for (let i = 0; i < 16; i++) {
+      const a = me.rotY + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 8);
+      const x = me.x + Math.sin(a) * r, z = me.z + Math.cos(a) * r;
+      if (!isBlocked(x, z, world.colliders, 0.4) && roomAt(world.layout, x, z) !== 'outside') return { x, z };
+    }
+    return null;
+  }
   $('spawn-form').addEventListener('submit', (e) => {
     e.preventDefault();
-    spawn(me.x + Math.sin(me.rotY) * 1.2, me.z + Math.cos(me.rotY) * 1.2);
+    const spot = freeSpotNear();
+    if (!spot) return say('No free floor near you: move to an open spot');
+    spawn(spot.x, spot.z);
   });
   $('spawn-click').addEventListener('click', () => {
     clickMode = !clickMode;

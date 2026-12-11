@@ -9,7 +9,7 @@ Feed them, pet them, clean up after them, sit on the couch, nap in bed, switch o
 
 ## How it uses Supabase
 - **Auth**: anonymous sign-in for players (session restored on the same device); email + password for the one admin.
-- **Postgres + RLS**: profiles (unique, filtered gamertags held only while you're active), pets, positions, chat, pet
+- **Postgres + RLS**: profiles (unique, filtered gamertags held only while you're active (recycled after 2 min idle)), pets, positions, chat, pet
   thoughts, messes, shared world settings. RLS decides everything: players write only their own rows; only the admin
   spawns/edits pets or changes the world; brain columns (hunger, mood, action) are written only by the pet worker
   (secret key) or via `feed_pets()`. Chat is length-capped, word-filtered and rate-limited (1/s) in the database.

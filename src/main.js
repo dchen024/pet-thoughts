@@ -180,7 +180,7 @@ async function main() {
   game.me = me; game.tick = tick; // function declarations are hoisted, so tick exists here
   if (admin) setupAdmin({ world, pets, me, getPeers: () => peers });
   if (net.supabase) setupChat({ me, uid, remotes });
-  if (net.supabase) { net.heartbeat(uid); setInterval(() => net.heartbeat(uid), 60_000); }
+  if (net.supabase) { net.heartbeat(uid); setInterval(() => net.heartbeat(uid), 30_000); }
 
   // what E does here: messes and feeding stations win over petting (hungry pets crowd their feeder,
   // and pets hang around their own poop), then pets, then furniture
